@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estudio de Voz TTS Pro - Sin API Key</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+
+    .active-segment {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: #818cf8 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased p-3 sm:p-6 lg:p-8 selection:bg-indigo-500 selection:text-white">
+
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <header class="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-2xl p-5 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-12 w-12 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight text-white">Estudio de Voz TTS Pro</h1>
+            <span class="text-[10px] uppercase font-semibold bg-indigo-950 text-indigo-400 border border-indigo-800/80 px-2 py-0.5 rounded-full">v2.0 Nativo</span>
+          </div>
+          <p class="text-xs text-slate-400">Procesamiento Web Speech API sin costos ni API Key</p>
+        </div>
+      </div>
+
+      <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 border border-slate-700">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span id="statusText">Listo para sintetizar</span>
+      </div>
+    </header>
+
+    <!-- Editor y Herramientas -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            Insertar Modificadores y Emociones
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="samplePicker" class="text-xs text-slate-400">Plantillas:</label>
+          <select id="samplePicker" onchange="cargarPlantilla(this.value)" class="text-xs bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="">Seleccionar ejemplo...</option>
+            <option value="demoEmociones">Prueba de emociones dinámicas</option>
+            <option value="cuento">Narración de cuento con pausas</option>
+            <option value="noticia">Boletín informativo formal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Botones de etiquetas rápidas -->
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="insertTag('[pausa]')" title="Inserta silencio real de 1 segundo" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition flex items-center gap-1">
+          ⏱️ [pausa]
+        </button>
+        <button type="button" onclick="insertTag('[pausa-larga]')" title="Inserta silencio real de 2 segundos" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 transition flex items-center gap-1">
+          ⏳ [pausa-larga]
+        </button>
+        <button type="button" onclick="insertTag('[risa]')" title="Genera risa sintetizada" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 transition flex items-center gap-1">
+          😂 [risa]
+        </button>
+        <button type="button" onclick="insertTag('[susurro]')" title="Voz baja y suave" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1">
+          🤫 [susurro]
+        </button>
+        <button type="button" onclick="insertTag('[grito]')" title="Tono agudo y acelerado" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-400 border border-rose-500/30 transition flex items-center gap-1">
+          📢 [grito]
+        </button>
+        <button type="button" onclick="insertTag('[alegre]')" title="Entonación alegre" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 transition flex items-center gap-1">
+          ✨ [alegre]
+        </button>
+        <button type="button" onclick="insertTag('[triste]')" title="Tono grave y pausado" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/30 transition flex items-center gap-1">
+          🌧️ [triste]
+        </button>
+        <button type="button" onclick="insertTag('[sorpresa]')" title="Tono con pico agudo" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-fuchsia-400 border border-fuchsia-500/30 transition flex items-center gap-1">
+          ⚡ [sorpresa]
+        </button>
+        <button type="button" onclick="insertTag('[sarcasmo]')" title="Ritmo arrastrado" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 border border-yellow-500/30 transition flex items-center gap-1">
+          😏 [sarcasmo]
+        </button>
+        <button type="button" onclick="limpiarTexto()" title="Vaciar caja de texto" class="ml-auto px-2 py-1 text-xs text-rose-400 hover:text-rose-300 transition">
+          Vaciar texto
+        </button>
+      </div>
+
+      <!-- Área de Entrada de Texto -->
+      <div class="relative">
+        <textarea
+          id="inputText"
+          rows="4"
+          placeholder="Escribe el texto que deseas sintetizar... Puedes usar las etiquetas como [pausa] o [alegre] para variar la entonación en cada fragmento."
+          class="w-full bg-slate-950/80 border border-slate-700 rounded-xl p-3.5 text-sm sm:text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition resize-y leading-relaxed"
+          oninput="actualizarEstadisticas()"></textarea>
+      </div>
+
+      <!-- Barra de estadísticas -->
+      <div class="flex flex-wrap items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/80 gap-3">
+        <div class="flex items-center gap-4">
+          <span>Caracteres: <strong id="charCount" class="text-slate-200">0</strong></span>
+          <span>Palabras: <strong id="wordCount" class="text-slate-200">0</strong></span>
+          <span>Duración estimada: <strong id="durationEstimate" class="text-indigo-400">~0s</strong></span>
+        </div>
+        <div class="text-[11px] text-slate-500 flex items-center gap-1">
+          <span>💡 Consejo: Las etiquetas modifican la frase inmediatamente posterior.</span>
+        </div>
+      </div>
+
+      <!-- Visor de Lectura Activa / Modo Karaoke -->
+      <div id="karaokeWrapper" class="hidden bg-slate-950 border border-indigo-500/40 rounded-xl p-3.5 mt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-indigo-300 flex items-center gap-1.5 uppercase tracking-wide">
+            <span id="karaokePulse" class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span>
+            Seguimiento de Lectura en Vivo (pulsa un fragmento para saltar)
+          </span>
+          <span id="queueProgressLabel" class="text-xs text-slate-400">Segmento 0 / 0</span>
+        </div>
+        <div id="karaokeContainer" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 text-sm leading-relaxed text-slate-300"></div>
+        <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+          <div id="playbackProgressBar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Panel de Configuración de Audio -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+      <h2 class="text-sm font-semibold uppercase text-slate-400 tracking-wider flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        Parámetros de Voz y Modulación
+      </h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <!-- Filtro por Acento / Región -->
+        <div class="space-y-1.5">
+          <label for="accentFilter" class="text-xs font-medium text-slate-300 flex justify-between">
+            <span>Filtro de País / Acento</span>
+            <span id="voicesCountBadge" class="text-[10px] text-slate-400 font-normal">Cargando...</span>
+          </label>
+          <select id="accentFilter" onchange="filtrarVocesPorAcento()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition">
+            <option value="ALL_ES">Todos en Español (Cualquier país)</option>
+            <option value="es-ES">España (es-ES)</option>
+            <option value="es-MX">México (es-MX)</option>
+            <option value="es-US">Estados Unidos (es-US)</option>
+            <option value="es-AR">Argentina (es-AR)</option>
+            <option value="es-CO">Colombia (es-CO)</option>
+            <option value="es-CL">Chile (es-CL)</option>
+            <option value="ALL">Todas las voces disponibles (Global)</option>
+          </select>
+        </div>
+
+        <!-- Selector de Voz Real -->
+        <div class="space-y-1.5">
+          <label for="voiceSelect" class="text-xs font-medium text-slate-300">
+            Voz del Sistema Detectada
+          </label>
+          <select id="voiceSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition truncate">
+            <option value="-1">Buscando voces del dispositivo...</option>
+          </select>
+        </div>
+
+        <!-- Selector de Estilo Base -->
+        <div class="space-y-1.5">
+          <label for="styleSelect" class="text-xs font-medium text-slate-300">
+            Estilo / Carácter General
+          </label>
+          <select id="styleSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition">
+            <option value="natural">Natural / Conversacional</option>
+            <option value="alegre">Alegre y Dinámico</option>
+            <option value="triste">Melancólico / Serio</option>
+            <option value="susurrar">Íntimo / Susurro</option>
+            <option value="storyteller">Cuentacuentos (Dramático)</option>
+            <option value="corporativo">Corporativo / Neutro</option>
+          </select>
+        </div>
+
+        <!-- Velocidad de lectura -->
+        <div class="space-y-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+          <div class="flex justify-between text-xs">
+            <label for="speedRange" class="font-medium text-slate-300">Velocidad</label>
+            <span id="speedVal" class="font-bold text-indigo-400">1.00x</span>
+          </div>
+          <input
+            type="range"
+            id="speedRange"
+            min="0.5"
+            max="2.0"
+            step="0.05"
+            value="1.0"
+            oninput="document.getElementById('speedVal').innerText = parseFloat(this.value).toFixed(2) + 'x'; actualizarEstadisticas();"
+            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>0.5x (Lento)</span>
+            <span>1.0x</span>
+            <span>2.0x (Rápido)</span>
+          </div>
+        </div>
+
+        <!-- Tono / Pitch -->
+        <div class="space-y-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+          <div class="flex justify-between text-xs">
+            <label for="pitchRange" class="font-medium text-slate-300">Tono (Grave / Agudo)</label>
+            <span id="pitchVal" class="font-bold text-indigo-400">Normal (0)</span>
+          </div>
+          <input
+            type="range"
+            id="pitchRange"
+            min="-10"
+            max="10"
+            step="1"
+            value="0"
+            oninput="actualizarPitchLabel(this.value)"
+            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>-10 (Muy grave)</span>
+            <span>0</span>
+            <span>+10 (Muy agudo)</span>
+          </div>
+        </div>
+
+        <!-- Volumen -->
+        <div class="space-y-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+          <div class="flex justify-between text-xs">
+            <label for="volRange" class="font-medium text-slate-300">Volumen General</label>
+            <span id="volVal" class="font-bold text-indigo-400">100%</span>
+          </div>
+          <input
+            type="range"
+            id="volRange"
+            min="0.1"
+            max="1"
+            step="0.05"
+            value="1"
+            oninput="document.getElementById('volVal').innerText = Math.round(this.value * 100) + '%'"
+            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>10%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Barra de Acciones de Reproducción -->
+      <div class="pt-2 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+        <button
+          id="btnPlay"
+          type="button"
+          onclick="iniciarReproduccion()"
+          class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M4 4l12 6-12 6V4z"/></svg>
+          <span id="btnPlayText">Reproducir Audio</span>
+        </button>
+
+        <button
+          id="btnPause"
+          type="button"
+          onclick="togglePausa()"
+          disabled
+          class="sm:w-36 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-medium py-3 px-4 rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition">
+          <svg id="iconPause" class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+          <span id="btnPauseText">Pausar</span>
+        </button>
+
+        <button
+          id="btnStop"
+          type="button"
+          onclick="detenerReproduccion(true)"
+          disabled
+          class="sm:w-36 bg-rose-950/40 hover:bg-rose-900/60 disabled:opacity-40 disabled:cursor-not-allowed text-rose-300 border border-rose-800/60 font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M4 4h12v12H4z"/></svg>
+          <span>Detener</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Historial de Audios Persistente -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold uppercase text-slate-400 tracking-wider flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Historial de Grabaciones
+        </h2>
+        <button type="button" onclick="limpiarHistorialCompleto()" class="text-xs text-slate-400 hover:text-rose-400 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Limpiar historial
+        </button>
+      </div>
+
+      <div id="historyContainer" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+    </div>
+
+  </div>
+
+  <!-- Toast de Notificaciones Flotante -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-800 border border-slate-700 text-slate-100 text-sm py-2.5 px-4 rounded-xl shadow-2xl flex items-center gap-3">
+    <span id="toastIcon">ℹ️</span>
+    <span id="toastMsg">Mensaje de notificación</span>
+  </div>
+
+  <script>
+    // --- CONFIGURACIÓN Y ESTADO GLOBAL ---
+    const STORAGE_KEY = 'tts_studio_pro_history_v2';
+    const MAX_HISTORY = 25;
+    const speechSupported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    let allVoices = [];
+    let filteredVoices = [];
+    let voiceSearchDone = false;
+
+    let isPlaying = false;
+    let isPaused = false;
+    let runId = 0;
+    let currentQueue = [];
+    let currentSegmentIndex = 0;
+    let activeUtterance = null;
+    let playbackKeepAlive = null;
+    let toastTimer = null;
+
+    const TEMPLATES = {
+      demoEmociones:
+        'Hola a todos. [alegre] ¡Qué alegría volver a escuchar esta voz con entonación natural! [pausa] [susurro] Aunque ahora te voy a contar un secreto en voz muy bajita. [pausa] [sorpresa] ¡Espera! ¿Escuchaste eso? [risa] [sarcasmo] Seguro que solo fue el viento otra vez. [pausa] [triste] Qué lástima, pensé que sería más emocionante.',
+      cuento:
+        '[susurro] Había una vez, en lo alto de un monte silencioso, un viejo faro que nadie visitaba. [pausa-larga] [alegre] Hasta que una noche de invierno, una luz lejana respondió a su destello. [pausa] [sorpresa] ¡Era un pequeño barco intentando encontrar puerto! [grito] ¡Por aquí, seguid la luz!',
+      noticia:
+        'Buenas tardes. [pausa] Iniciamos el boletín con la última actualización tecnológica del día. [pausa] Las herramientas de síntesis de voz integradas en el navegador permiten convertir texto a audio en tiempo real sin necesidad de servidores externos. [pausa-larga] Seguiremos informando.'
+    };
+
+    const STYLE_MODS = {
+      natural: { pitch: 0, rate: 0, volMult: 1.0 },
+      alegre: { pitch: 0.25, rate: 0.12, volMult: 1.0 },
+      triste: { pitch: -0.28, rate: -0.18, volMult: 0.85 },
+      susurrar: { pitch: -0.18, rate: -0.1, volMult: 0.4 },
+      storyteller: { pitch: -0.08, rate: -0.12, volMult: 1.0 },
+      corporativo: { pitch: -0.05, rate: 0.05, volMult: 0.95 }
+    };
+
+    const EMOTION_MODS = {
+      grito: { pitch: 0.45, rate: 0.18, volMult: 1.0, badge: '📢 grito' },
+      susurro: { pitch: -0.2, rate: -0.1, volMult: 0.35, badge: '🤫 susurro' },
+      alegre: { pitch: 0.3, rate: 0.12, volMult: 1.0, badge: '✨ alegre' },
+      triste: { pitch: -0.35, rate: -0.2, volMult: 0.78, badge: '🌧️ triste' },
+      llanto: { pitch: -0.3, rate: -0.28, volMult: 0.65, badge: '😢 llanto' },
+      sorpresa: { pitch: 0.55, rate: 0.15, volMult: 1.0, badge: '⚡ sorpresa' },
+      sarcasmo: { pitch: -0.18, rate: -0.22, volMult: 0.9, badge: '😏 sarcasmo' }
+    };
+
+    // --- UTILIDADES ---
+    function normalizeLang(lang) {
+      return (lang || '').replace('_', '-').toLowerCase();
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(msg, icon = 'ℹ️') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function setStatus(state, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      const pulse = document.getElementById('karaokePulse');
+      label.textContent = text;
+      dot.className = 'w-2.5 h-2.5 rounded-full';
+
+      if (state === 'playing') {
+        dot.classList.add('bg-emerald-400', 'animate-pulse');
+        if (pulse) pulse.classList.add('animate-ping');
+      } else if (state === 'paused') {
+        dot.classList.add('bg-amber-400');
+        if (pulse) pulse.classList.remove('animate-ping');
+      } else if (state === 'done') {
+        dot.classList.add('bg-indigo-400');
+        if (pulse) pulse.classList.remove('animate-ping');
+      } else if (state === 'error') {
+        dot.classList.add('bg-rose-500');
+        if (pulse) pulse.classList.remove('animate-ping');
+      } else {
+        dot.classList.add('bg-slate-500');
+        if (pulse) pulse.classList.remove('animate-ping');
+      }
+    }
+
+    function updateControlButtons(playing, paused) {
+      const btnPlayText = document.getElementById('btnPlayText');
+      const btnPause = document.getElementById('btnPause');
+      const btnPauseText = document.getElementById('btnPauseText');
+      const iconPause = document.getElementById('iconPause');
+      const btnStop = document.getElementById('btnStop');
+
+      btnPlayText.textContent = playing ? 'Reiniciar Audio' : 'Reproducir Audio';
+      btnPause.disabled = !playing;
+      btnStop.disabled = !playing;
+
+      if (paused) {
+        btnPauseText.textContent = 'Reanudar';
+        iconPause.innerHTML = '<path d="M4 4l12 6-12 6V4z"/>';
+      } else {
+        btnPauseText.textContent = 'Pausar';
+        iconPause.innerHTML = '<path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/>';
+      }
+    }
+
+    // --- CARGA Y FILTRADO DE VOCES ---
+    function initVoices() {
+      if (!speechSupported) {
+        document.getElementById('voiceSelect').innerHTML =
+          '<option value="-1">Este navegador no soporta síntesis de voz</option>';
+        document.getElementById('voicesCountBadge').textContent = 'No compatible';
+        setStatus('error', 'Navegador no compatible');
+        return;
+      }
+
+      const detected = window.speechSynthesis.getVoices();
+      if (detected && detected.length > 0) {
+        allVoices = [...detected].sort((a, b) => {
+          if (a.default !== b.default) return a.default ? -1 : 1;
+          return (a.name || '').localeCompare(b.name || '');
+        });
+      }
+      filtrarVocesPorAcento();
+    }
+
+    function filtrarVocesPorAcento() {
+      const filter = document.getElementById('accentFilter').value;
+      const voiceSelect = document.getElementById('voiceSelect');
+      const badge = document.getElementById('voicesCountBadge');
+
+      const previousURI =
+        voiceSelect.selectedIndex >= 0 &&
+        filteredVoices[Number(voiceSelect.value)]
+          ? filteredVoices[Number(voiceSelect.value)].voiceURI
+          : null;
+
+      if (filter === 'ALL') {
+        filteredVoices = [...allVoices];
+      } else if (filter === 'ALL_ES') {
+        filteredVoices = allVoices.filter(v => normalizeLang(v.lang).startsWith('es'));
+      } else {
+        const target = filter.toLowerCase();
+        filteredVoices = allVoices.filter(v => normalizeLang(v.lang).startsWith(target));
+      }
+
+      voiceSelect.innerHTML = '';
+
+      if (filteredVoices.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '-1';
+        opt.textContent = voiceSearchDone
+          ? 'Voz automática del dispositivo'
+          : 'Buscando voces del dispositivo...';
+        voiceSelect.appendChild(opt);
+        badge.textContent = voiceSearchDone ? '0 detectadas' : 'Cargando...';
+        return;
+      }
+
+      filteredVoices.forEach((voice, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const tag = voice.localService ? ' • Local' : '';
+        opt.textContent = `${voice.name} (${voice.lang})${tag}`;
+        voiceSelect.appendChild(opt);
+      });
+
+      badge.textContent = `${filteredVoices.length} ${filteredVoices.length === 1 ? 'voz' : 'voces'}`;
+
+      const prevIdx = previousURI
+        ? filteredVoices.findIndex(v => v.voiceURI === previousURI)
+        : -1;
+      voiceSelect.value = prevIdx >= 0 ? String(prevIdx) : '0';
+    }
+
+    if (speechSupported) {
+      window.speechSynthesis.addEventListener('voiceschanged', initVoices);
+      [0, 200, 600, 1500].forEach(delay => setTimeout(initVoices, delay));
+      setTimeout(() => {
+        voiceSearchDone = true;
+        initVoices();
+      }, 3000);
+    } else {
+      initVoices();
+    }
+
+    // --- EDITOR, ETIQUETAS Y ESTADÍSTICAS ---
+    function insertTag(tag) {
+      const area = document.getElementById('inputText');
+      const start = area.selectionStart ?? area.value.length;
+      const end = area.selectionEnd ?? area.value.length;
+      const before = area.value.slice(0, start);
+      const after = area.value.slice(end);
+      const lead = before.length > 0 && !before.endsWith(' ') && !before.endsWith('\n') ? ' ' : '';
+      const trail = after.length > 0 && !after.startsWith(' ') && !after.startsWith('\n') ? ' ' : '';
+      const inserted = `${lead}${tag}${trail}`;
+      area.value = before + inserted + after;
+      const cursor = start + inserted.length;
+      area.focus();
+      area.setSelectionRange(cursor, cursor);
+      actualizarEstadisticas();
+    }
+
+    function cargarPlantilla(key) {
+      if (!key || !TEMPLATES[key]) return;
+      document.getElementById('inputText').value = TEMPLATES[key];
+      document.getElementById('samplePicker').value = '';
+      actualizarEstadisticas();
+      showToast('Plantilla cargada', '📝');
+    }
+
+    function limpiarTexto() {
+      detenerReproduccion(true);
+      document.getElementById('inputText').value = '';
+      document.getElementById('karaokeWrapper').classList.add('hidden');
+      actualizarEstadisticas();
+      showToast('Texto vaciado', '🧹');
+    }
+
+    function actualizarPitchLabel(val) {
+      const num = parseInt(val, 10);
+      const label = document.getElementById('pitchVal');
+      if (num === 0) label.textContent = 'Normal (0)';
+      else if (num < 0) label.textContent = `Grave (${num})`;
+      else label.textContent = `Agudo (+${num})`;
+    }
+
+    function actualizarEstadisticas() {
+      const raw = document.getElementById('inputText').value;
+      const cleanText = raw.replace(/\[[^\]]+\]/g, ' ').trim();
+      const words = cleanText ? cleanText.split(/\s+/).length : 0;
+      const speed = parseFloat(document.getElementById('speedRange').value) || 1;
+
+      const pauses1s = (raw.match(/\[pausa\]/gi) || []).length;
+      const pauses2s = (raw.match(/\[pausa-larga\]/gi) || []).length;
+      const laughs = (raw.match(/\[risa\]/gi) || []).length;
+
+      const estSeconds = Math.round(words / (2.4 * speed) + pauses1s * 1 + pauses2s * 2 + laughs * 1);
+      const mins = Math.floor(estSeconds / 60);
+      const secs = estSeconds % 60;
+
+      document.getElementById('charCount').textContent = raw.length;
+      document.getElementById('wordCount').textContent = words;
+      document.getElementById('durationEstimate').textContent =
+        mins > 0 ? `~${mins}m ${secs}s` : `~${secs}s`;
+    }
+
+    // --- PARSEO DE SEGMENTOS ---
+    function splitLongText(str, maxLen = 180) {
+      const trimmed = str.trim();
+      if (!trimmed) return [];
+      if (trimmed.length <= maxLen) return [trimmed];
+
+      const sentences = trimmed.match(/[^.!?;\n]+[.!?;\n]*/g) || [trimmed];
+      const chunks = [];
+      let buffer = '';
+
+      for (const s of sentences) {
+        const piece = s.trim();
+        if (!piece) continue;
+        if ((buffer + ' ' + piece).trim().length <= maxLen) {
+          buffer = (buffer + ' ' + piece).trim();
+        } else {
+          if (buffer) chunks.push(buffer);
+          if (piece.length <= maxLen) {
+            buffer = piece;
+          } else {
+            const words = piece.split(/\s+/);
+            let sub = '';
+            for (const w of words) {
+              if ((sub + ' ' + w).trim().length <= maxLen) {
+                sub = (sub + ' ' + w).trim();
+              } else {
+                if (sub) chunks.push(sub);
+                sub = w;
+              }
+            }
+            buffer = sub;
+          }
+        }
+      }
+      if (buffer) chunks.push(buffer);
+      return chunks;
+    }
+
+    function buildQueue(text) {
+      const parts = text.split(/(\[[^\]]+\])/g);
+      const queue = [];
+      let pendingEmotion = null;
+
+      for (const rawPart of parts) {
+        const part = rawPart.trim();
+        if (!part) continue;
+
+        if (part.startsWith('[') && part.endsWith(']')) {
+          const inner = part.slice(1, -1).trim().toLowerCase();
+          if (inner === 'pausa') {
+            queue.push({ type: 'pause', ms: 1000, label: '⏱️ Pausa 1s' });
+          } else if (inner === 'pausa-larga') {
+            queue.push({ type: 'pause', ms: 2000, label: '⏳ Pausa 2s' });
+          } else if (inner === 'risa') {
+            queue.push({ type: 'laugh', text: '¡ja, ja, ja!', label: '😂 Risa' });
+          } else if (EMOTION_MODS[inner]) {
+            pendingEmotion = inner;
+          }
+          continue;
+        }
+
+        const chunks = splitLongText(part, 180);
+        chunks.forEach(chunk => {
+          queue.push({
+            type: 'speech',
+            text: chunk,
+            emotion: pendingEmotion
+          });
+        });
+        pendingEmotion = null;
+      }
+
+      return queue;
+    }
+
+    // --- KARAOKE EN VIVO ---
+    function renderKaraoke(queue) {
+      const wrapper = document.getElementById('karaokeWrapper');
+      const container = document.getElementById('karaokeContainer');
+      container.innerHTML = '';
+
+      if (queue.length === 0) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+
+      queue.forEach((seg, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = String(idx);
+        btn.className =
+          'px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-900/90 hover:border-indigo-500/60 text-left text-xs sm:text-sm transition cursor-pointer';
+
+        if (seg.type === 'pause') {
+          btn.classList.add('text-amber-300', 'border-amber-500/20');
+          btn.textContent = seg.label;
+        } else if (seg.type === 'laugh') {
+          btn.classList.add('text-emerald-300', 'border-emerald-500/20');
+          btn.textContent = seg.label;
+        } else {
+          if (seg.emotion && EMOTION_MODS[seg.emotion]) {
+            const tagSpan = document.createElement('span');
+            tagSpan.className = 'text-[10px] text-indigo-300 mr-1.5 font-semibold';
+            tagSpan.textContent = EMOTION_MODS[seg.emotion].badge;
+            btn.appendChild(tagSpan);
+          }
+          btn.appendChild(document.createTextNode(seg.text));
+        }
+
+        btn.addEventListener('click', () => saltarASegmento(idx));
+        container.appendChild(btn);
+      });
+    }
+
+    function highlightSegment(idx) {
+      const container = document.getElementById('karaokeContainer');
+      const items = container.querySelectorAll('button[data-idx]');
+      items.forEach(el => el.classList.remove('active-segment'));
+
+      const current = container.querySelector(`button[data-idx="${idx}"]`);
+      if (current) {
+        current.classList.add('active-segment');
+        current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      const total = currentQueue.length;
+      const pct = total > 0 ? Math.round(((idx + 1) / total) * 100) : 0;
+      document.getElementById('queueProgressLabel').textContent = `Segmento ${idx + 1} / ${total}`;
+      document.getElementById('playbackProgressBar').style.width = `${pct}%`;
+    }
+
+    // --- MOTOR DE REPRODUCCIÓN ASÍNCRONO ---
+    function startKeepAlive() {
+      stopKeepAlive();
+      if (isAndroid || !speechSupported) return;
+      // Workaround para el corte de ~15s en navegadores Chromium de escritorio
+      playbackKeepAlive = setInterval(() => {
+        if (isPlaying && !isPaused && window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 10000);
+    }
+
+    function stopKeepAlive() {
+      if (playbackKeepAlive) {
+        clearInterval(playbackKeepAlive);
+        playbackKeepAlive = null;
+      }
+    }
+
+    async function esperarConPausa(ms, myRunId) {
+      let remaining = ms;
+      while (remaining > 0 && myRunId === runId) {
+        if (!isPaused) {
+          const step = Math.min(100, remaining);
+          await sleep(step);
+          remaining -= step;
+        } else {
+          await sleep(100);
+        }
+      }
+    }
+
+    function hablarSegmento(seg, myRunId) {
+      return new Promise(resolve => {
+        if (myRunId !== runId) {
+          resolve();
+          return;
+        }
+
+        const userSpeed = parseFloat(document.getElementById('speedRange').value) || 1.0;
+        const userPitch = (parseInt(document.getElementById('pitchRange').value, 10) || 0) / 10;
+        const userVol = parseFloat(document.getElementById('volRange').value) || 1.0;
+        const styleKey = document.getElementById('styleSelect').value;
+        const styleMod = STYLE_MODS[styleKey] || STYLE_MODS.natural;
+        const voiceIdx = parseInt(document.getElementById('voiceSelect').value, 10);
+        const accentFilter = document.getElementById('accentFilter').value;
+
+        const textToSpeak = seg.type === 'laugh' ? seg.text : seg.text;
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        activeUtterance = utterance;
+
+        if (!Number.isNaN(voiceIdx) && voiceIdx >= 0 && filteredVoices[voiceIdx]) {
+          utterance.voice = filteredVoices[voiceIdx];
+          utterance.lang = filteredVoices[voiceIdx].lang;
+        } else if (accentFilter && accentFilter !== 'ALL' && accentFilter !== 'ALL_ES') {
+          utterance.lang = accentFilter;
+        } else {
+          utterance.lang = 'es-ES';
+        }
+
+        let pitch = 1.0 + userPitch + styleMod.pitch;
+        let rate = userSpeed + styleMod.rate;
+        let volume = userVol * styleMod.volMult;
+
+        if (seg.type === 'laugh') {
+          pitch += 0.45;
+          rate = userSpeed * 1.25;
+          volume = userVol;
+        } else if (seg.emotion && EMOTION_MODS[seg.emotion]) {
+          const em = EMOTION_MODS[seg.emotion];
+          pitch += em.pitch;
+          rate += em.rate;
+          volume = userVol * em.volMult;
+        }
+
+        utterance.pitch = clamp(pitch, 0.1, 2.0);
+        utterance.rate = clamp(rate, 0.1, 2.0);
+        utterance.volume = clamp(volume, 0.0, 1.0);
+
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          if (activeUtterance === utterance) activeUtterance = null;
+          resolve();
+        };
+
+        utterance.onend = done;
+        utterance.onerror = done;
+
+        window.speechSynthesis.speak(utterance);
+      });
+    }
+
+    async function ejecutarCola(startIndex, myRunId) {
+      for (let i = startIndex; i < currentQueue.length; i++) {
+        if (myRunId !== runId) return;
+
+        while (isPaused && myRunId === runId) {
+          await sleep(100);
+        }
+        if (myRunId !== runId) return;
+
+        currentSegmentIndex = i;
+        highlightSegment(i);
+
+        const seg = currentQueue[i];
+        if (seg.type === 'pause') {
+          await esperarConPausa(seg.ms, myRunId);
+        } else {
+          await hablarSegmento(seg, myRunId);
+        }
+      }
+
+      if (myRunId === runId) {
+        stopKeepAlive();
+        isPlaying = false;
+        isPaused = false;
+        document.getElementById('playbackProgressBar').style.width = '100%';
+        updateControlButtons(false, false);
+        setStatus('done', 'Lectura completada');
+      }
+    }
+
+    function iniciarReproduccion(startIndex = 0, saveToHistory = true) {
+      if (!speechSupported) {
+        showToast('Este navegador no admite síntesis de voz', '⚠️');
+        return;
+      }
+
+      const text = document.getElementById('inputText').value.trim();
+      if (!text) {
+        showToast('Escribe algún texto antes de reproducir', '⚠️');
+        document.getElementById('inputText').focus();
+        return;
+      }
+
+      if (startIndex === 0 || currentQueue.length === 0) {
+        currentQueue = buildQueue(text);
+        if (currentQueue.length === 0) {
+          showToast('No hay texto reproducible tras las etiquetas', '⚠️');
+          return;
+        }
+        renderKaraoke(currentQueue);
+      }
+
+      detenerReproduccion(false);
+      if (saveToHistory) agregarAlHistorial(text);
+
+      runId += 1;
+      const myRunId = runId;
+      isPlaying = true;
+      isPaused = false;
+
+      updateControlButtons(true, false);
+      setStatus('playing', 'Reproduciendo...');
+      startKeepAlive();
+
+      ejecutarCola(startIndex, myRunId);
+    }
+
+    function saltarASegmento(idx) {
+      if (idx < 0 || idx >= currentQueue.length) return;
+      iniciarReproduccion(idx, false);
+    }
+
+    function togglePausa() {
+      if (!isPlaying || !speechSupported) return;
+
+      if (!isPaused) {
+        isPaused = true;
+        window.speechSynthesis.pause();
+        updateControlButtons(true, true);
+        setStatus('paused', 'En pausa');
+      } else {
+        isPaused = false;
+        window.speechSynthesis.resume();
+        updateControlButtons(true, false);
+        setStatus('playing', 'Reproduciendo...');
+      }
+    }
+
+    function detenerReproduccion(resetUI = true) {
+      runId += 1;
+      stopKeepAlive();
+      if (speechSupported) window.speechSynthesis.cancel();
+      activeUtterance = null;
+      isPlaying = false;
+      isPaused = false;
+
+      if (resetUI) {
+        updateControlButtons(false, false);
+        setStatus('idle', 'Detenido');
+      }
+    }
+
+    // --- HISTORIAL PERSISTENTE ---
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        showToast('No se pudo guardar el historial en este navegador', '⚠️');
+      }
+    }
+
+    function agregarAlHistorial(text) {
+      const list = loadHistory();
+      if (list.length > 0 && list[0].text === text) return;
+
+      const now = new Date();
+      const entry = {
+        id: Date.now(),
+        text,
+        style: document.getElementById('styleSelect').value,
+        accent: document.getElementById('accentFilter').value,
+        time: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+        date: now.toLocaleDateString('es-ES')
+      };
+
+      list.unshift(entry);
+      if (list.length > MAX_HISTORY) list.length = MAX_HISTORY;
+      saveHistory(list);
+      renderHistory();
+    }
+
+    function eliminarItemHistorial(id) {
+      const list = loadHistory().filter(item => item.id !== id);
+      saveHistory(list);
+      renderHistory();
+      showToast('Elemento eliminado', '🗑️');
+    }
+
+    function limpiarHistorialCompleto() {
+      const list = loadHistory();
+      if (list.length === 0) return;
+      if (!confirm('¿Seguro que quieres borrar todo el historial guardado?')) return;
+      saveHistory([]);
+      renderHistory();
+      showToast('Historial vaciado', '🧹');
+    }
+
+    async function copiarTexto(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Texto copiado al portapapeles', '📋');
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast('Texto copiado', '📋');
+      }
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      const list = loadHistory();
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center py-6 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl';
+        empty.textContent = 'Aún no hay grabaciones guardadas. Reproduce un texto para añadirlo aquí.';
+        container.appendChild(empty);
+        return;
+      }
+
+      list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1 space-y-1';
+
+        const meta = document.createElement('div');
+        meta.className = 'flex flex-wrap items-center gap-2 text-[11px] text-slate-400';
+        meta.textContent = `${item.date} • ${item.time} • Estilo: ${item.style}`;
+
+        const preview = document.createElement('p');
+        preview.className = 'text-xs sm:text-sm text-slate-200 truncate';
+        preview.textContent = item.text;
+
+        info.appendChild(meta);
+        info.appendChild(preview);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5 shrink-0';
+
+        const btnPlay = document.createElement('button');
+        btnPlay.type = 'button';
+        btnPlay.className = 'px-2.5 py-1 text-xs rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 transition';
+        btnPlay.textContent = '▶ Reproducir';
+        btnPlay.addEventListener('click', () => {
+          document.getElementById('inputText').value = item.text;
+          actualizarEstadisticas();
+          iniciarReproduccion(0, false);
+        });
+
+        const btnLoad = document.createElement('button');
+        btnLoad.type = 'button';
+        btnLoad.className = 'px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+        btnLoad.textContent = 'Cargar';
+        btnLoad.addEventListener('click', () => {
+          document.getElementById('inputText').value = item.text;
+          actualizarEstadisticas();
+          showToast('Texto cargado en el editor', '📥');
+        });
+
+        const btnCopy = document.createElement('button');
+        btnCopy.type = 'button';
+        btnCopy.className = 'px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+        btnCopy.textContent = 'Copiar';
+        btnCopy.addEventListener('click', () => copiarTexto(item.text));
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.title = 'Eliminar del historial';
+        btnDel.className = 'px-2 py-1 text-xs rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 transition';
+        btnDel.textContent = '✕';
+        btnDel.addEventListener('click', () => eliminarItemHistorial(item.id));
+
+        actions.append(btnPlay, btnLoad, btnCopy, btnDel);
+        row.append(info, actions);
+        container.appendChild(row);
+      });
+    }
+
+    // --- ARRANQUE ---
+    window.addEventListener('beforeunload', () => {
+      if (speechSupported) window.speechSynthesis.cancel();
+    });
+
+    actualizarEstadisticas();
+    renderHistory();
+  </script>
+</body>
+</html>
